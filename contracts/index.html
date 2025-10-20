@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.6.0/dist/ethers.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="p-8">
+  <h1 class="text-2xl font-bold">Decentralized Journal 🧾</h1>
+  <textarea id="entry" class="border p-2 w-full mt-4" placeholder="Write entry..."></textarea>
+  <button id="postBtn" class="bg-blue-600 text-white px-4 py-2 rounded mt-2">Post</button>
+  <div id="entries" class="mt-6"></div>
+
+  <script>
+    const CONTRACT_ADDR = "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3";
+    
+    const ABI = [
+      "function addEntry(string _content) external",
+      "function getEntries() view returns (tuple(address author, string content, uint256 timestamp)[] memory)"
+    ];
+
+    async function init() {
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      const contract = new ethers.Contract(CONTRACT_ADDR, ABI, signer);
+
+      document.getElementById('postBtn').onclick = async () => {
+        const text = document.getElementById('entry').value;
+        await contract.addEntry(text);
+        alert("Posted!");
+        location.reload();
+      };
+
+      const entries = await contract.getEntries();
+      document.getElementById('entries').innerHTML = entries.map(e =>
+        `<p><b>${e.author}</b>: ${e.content} (${new Date(Number(e.timestamp) * 1000).toLocaleString()})</p>`
+      ).join('');
+    }
+    init();
+  </script>
+</body>
+</html>
